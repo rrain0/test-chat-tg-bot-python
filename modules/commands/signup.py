@@ -7,7 +7,7 @@ from aiogram.types import Message
 from aiogram import Router
 
 from shared.backend.modules.tg_user.api_model.to_signup import BackApiTgUserToSignup
-from shared.backend.modules.user.api_model.logged_in import BackApiUserLoggedIn
+from shared.backend.modules.auth_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
 from shared.backend.modules.user.validators.user_to_signup_username import validate_user_to_signup_username
 from shared.backend.modules.user.validators.user_to_signup_pwd import validate_user_to_signup_pwd
 from core.config.env import BACKEND_API_URL
@@ -105,7 +105,7 @@ async def process_pwd(
         )
 
         if response.status_code == 200:
-            data = BackApiUserLoggedIn.model_validate(response.json())
+            data = BackApiTgBotUserLoggedIn.model_validate(response.json())
 
             await state.update_data(access_token=data.access_token)
             await status_msg.edit_text(

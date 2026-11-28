@@ -18,5 +18,5 @@ class TelegramUserWrapper:
         return self._user.first_name
 
     @property
-    def last_name(self) -> str:
+    def last_name(self) -> str | None:
         return self._user.last_name

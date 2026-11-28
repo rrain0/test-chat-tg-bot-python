@@ -1,3 +1,5 @@
+from uuid import uuid7
+
 import httpx
 from aiogram import F
 from aiogram.filters import Command
@@ -6,9 +8,13 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from aiogram import Router
 
-from shared.backend.modules.tg_user.api_model.to_login import BackApiTgUserToLogin
-from shared.backend.modules.user.api_model.logged_in import BackApiUserLoggedIn
+from shared.backend.modules.session_tg_bot.jwt_access.create import create_tg_bot_access_token
+from shared.utils.api_errors.response_match_error_case import response_match_error_case
+from shared.backend.modules.auth.api_errors.invalid_user_credentials import invalid_user_credentials_error_case
+from shared.backend.modules.auth_tg_bot.api_model.to_login import BackApiTgBotUserToLogin
+from shared.backend.modules.auth_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
 from core.config.env import BACKEND_API_URL
+from shared.utils.datetimes.now import now
 from shared.utils.telegrams.get_telegram_user import get_telegram_user
 
 
@@ -59,37 +65,49 @@ async def process_pwd(
     # Send status message to show user the bot is processing data
     status_msg = await telegram_msg.answer("⏳⏳⏳ Вхожу в аккаунт...")
 
+    tg_bot_access_token_str, tg_bot_access_token = create_tg_bot_access_token(
+        id=uuid7(),
+        created_at=now(),
+        tg_user_id=get_telegram_user(telegram_msg).id,
+        tg_user_username=get_telegram_user(telegram_msg).username,
+    )
+
     try:
         response = await back_http_client.post(
-            f"{BACKEND_API_URL}/tg_user/login",
-            json=BackApiTgUserToLogin(
+            f"{BACKEND_API_URL}/auth/tg-bot/login",
+            headers={
+                "Authorization": f"Bearer {tg_bot_access_token_str}"
+            },
+            json=BackApiTgBotUserToLogin(
                 login=login,
                 pwd=pwd,
-                tg_user=get_telegram_user(telegram_msg),
-            ).model_dump(),
+            ).model_dump(mode="json"),
             timeout=10.0,
         )
 
         if response.status_code == 200:
-            data = BackApiUserLoggedIn.model_validate(response.json())
+            data = BackApiTgBotUserLoggedIn.model_validate(response.json())
 
-            await state.update_data(access_token=data.access_token)
             await status_msg.edit_text(
                 f"✅ Вы успешно авторизовались!\n"
                 f"user_id: {data.user.id}\n"
                 f"user_username: {data.user.username}\n"
                 f"tg_user_id: {get_telegram_user(telegram_msg).id}\n"
                 f"tg_user_username: {get_telegram_user(telegram_msg).username}\n"
-                f"access_token: {data.access_token}\n"
             )
-        else:
-            # Если бэкенд вернул 401 Unauthorized или 400
+
+        elif response_match_error_case(response, invalid_user_credentials_error_case):
             await status_msg.edit_text(
                 "❌ Неверный логин или пароль.\n"
                 "Войти: /login\n"
                 "Зарегистрироваться: /signup\n"
             )
 
-    except Exception as e:
-        print(f"Ошибка бэкенда: {e}")
-        await status_msg.edit_text("⚠️ Ошибка сервера. Не удалось выполнить вход.")
+        else:
+            raise RuntimeError("Unknown error case")
+
+    except Exception as ex:
+        print(f"Server Error: {ex}")
+        await status_msg.edit_text("⚠️ Ошибка сервера")
+
+
