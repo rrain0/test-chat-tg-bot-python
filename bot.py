@@ -8,11 +8,14 @@ import httpx
 from modules.commands.any_message import router_any_message
 from modules.commands.hi import router_hi
 from modules.commands.login import router_login
+from modules.commands.logout import router_logout
 from modules.commands.signup import router_signup
 from modules.commands.start import router_start
 from modules.commands.user_info import router_user_info
 from core.config.env import TELEGRAM_BOT_TOKEN
 from core.config.env import BACKEND_API_URL
+
+
 
 # Настройка логирования для отслеживания работы бота
 logging.basicConfig(level=logging.INFO, stream=sys.stdout)
@@ -58,6 +61,7 @@ async def set_main_menu(bot: Bot):
         BotCommand(command="/user_info", description="Информация о пользователе"),
         BotCommand(command="/login", description="Залогиниться"),
         BotCommand(command="/signup", description="Зарегистрироваться"),
+        BotCommand(command="/logout", description="Разлогиниться"),
     ]
     await bot.set_my_commands(main_menu_commands)
 
@@ -71,6 +75,7 @@ async def main():
         router_user_info,
         router_login,
         router_signup,
+        router_logout,
         router_any_message,
     )
 

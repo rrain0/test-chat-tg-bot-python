@@ -11,5 +11,5 @@ router_hi = Router()
 async def on_hi_command(tg_msg: Message) -> None:
     tg_user: User = tg_msg.from_user
     await tg_msg.answer(
-        f"Hello {tg_user.first_name}! I am your Python bot. How can I help you today?"
+        f"Hello {tg_user.first_name}! I am a chat python bot."
     )

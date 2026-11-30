@@ -9,8 +9,9 @@ from aiogram.types import Message
 from aiogram import Router
 
 from shared.backend.modules.session_service_tg_bot.jwt_access.create import create_tg_bot_access_token
-from shared.utils.api_errors.response_match_error_case import response_match_error_case
-from shared.backend.modules.auth_user.api_errors.invalid_user_credentials import invalid_user_credentials_error_case
+from shared.utils.api_errors.on_invalid_user_credentials_error_case import on_invalid_user_credentials_error_case
+from shared.utils.api_errors.on_network_error import on_network_error
+from shared.utils.api_errors.on_server_error import on_server_error
 from shared.backend.modules.auth_user_tg_bot.api_model.to_login import BackApiTgBotUserToLogin
 from shared.backend.modules.auth_user_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
 from core.config.env import BACKEND_API_URL
@@ -85,9 +86,9 @@ async def process_pwd(
             timeout=10.0,
         )
 
-        if response.status_code == 200:
-            data = BackApiTgBotUserLoggedIn.model_validate(response.json())
 
+        if response.is_success:
+            data = BackApiTgBotUserLoggedIn.model_validate(response.json())
             await status_msg.edit_text(
                 f"✅ Вы успешно авторизовались!\n"
                 f"user_id: {data.user.id}\n"
@@ -95,19 +96,14 @@ async def process_pwd(
                 f"tg_user_id: {get_telegram_user(telegram_msg).id}\n"
                 f"tg_user_username: {get_telegram_user(telegram_msg).username}\n"
             )
+            return
 
-        elif response_match_error_case(response, invalid_user_credentials_error_case):
-            await status_msg.edit_text(
-                "❌ Неверный логин или пароль.\n"
-                "Войти: /login\n"
-                "Зарегистрироваться: /signup\n"
-            )
 
-        else:
-            raise RuntimeError("Unknown error case")
+        if await on_invalid_user_credentials_error_case(status_msg, response):
+            return
 
+
+    except httpx.RequestError as ex:
+        await on_network_error(status_msg, ex)
     except Exception as ex:
-        print(f"Server Error: {ex}")
-        await status_msg.edit_text("⚠️ Ошибка сервера")
-
-
+        await on_server_error(status_msg, ex)
