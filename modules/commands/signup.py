@@ -7,7 +7,7 @@ from aiogram.types import Message
 from aiogram import Router
 
 from shared.backend.modules.tg_user.api_model.to_signup import BackApiTgUserToSignup
-from shared.backend.modules.auth_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
+from shared.backend.modules.auth_user_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
 from shared.backend.modules.user.validators.user_to_signup_username import validate_user_to_signup_username
 from shared.backend.modules.user.validators.user_to_signup_pwd import validate_user_to_signup_pwd
 from core.config.env import BACKEND_API_URL
