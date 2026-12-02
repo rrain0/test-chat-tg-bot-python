@@ -8,5 +8,7 @@ router_start = Router()
 
 # /start
 @router_start.message(CommandStart())
-async def start_command_handler(tg_msg: Message) -> None:
-    await tg_msg.answer("Бот работает")
+async def on_start_command(telegram_msg: Message) -> None:
+    await telegram_msg.answer(
+        "Бот работает"
+    )

@@ -1,3 +1,5 @@
+import textwrap
+
 from aiogram.types import Message
 from httpx import Response
 
@@ -7,10 +9,11 @@ from shared.utils.api_errors.response_match_error_case import response_match_err
 
 async def on_invalid_user_credentials_error_case(status_msg: Message, response: Response) -> bool:
     if response_match_error_case(response, invalid_user_credentials_error_case):
-        await status_msg.edit_text(
-            "❌ Неверный логин или пароль.\n"
-            "Войти: /login\n"
-            "Зарегистрироваться: /signup\n"
-        )
+        await status_msg.edit_text(textwrap.dedent("""
+            ❌ Неверный логин или пароль.
+            
+            Войти: /login
+            Зарегистрироваться: /signup
+        """))
         return True
     return False

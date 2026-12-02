@@ -1,3 +1,6 @@
+import textwrap
+from uuid import uuid7
+
 import httpx
 from aiogram import F
 from aiogram.filters import Command
@@ -6,11 +9,17 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from aiogram import Router
 
-from shared.backend.modules.tg_user.api_model.to_signup import BackApiTgUserToSignup
+from shared.backend.modules.session_service_tg_bot.jwt_access.create import create_tg_bot_access_token
 from shared.backend.modules.auth_user_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
+from shared.backend.modules.auth_user.api_errors.username_exists import username_exists_error_case
+from shared.backend.modules.auth_user.api_model.to_signup import BackApiUserToSignup
 from shared.backend.modules.user.validators.user_to_signup_username import validate_user_to_signup_username
 from shared.backend.modules.user.validators.user_to_signup_pwd import validate_user_to_signup_pwd
 from core.config.env import BACKEND_API_URL
+from shared.utils.api_errors.on_network_error import on_network_error
+from shared.utils.api_errors.on_server_error import on_server_error
+from shared.utils.api_errors.response_match_error_case import response_match_error_case
+from shared.utils.datetimes.now import now
 from shared.utils.telegrams.get_telegram_user import get_telegram_user
 
 
@@ -26,102 +35,118 @@ class SignupStates(StatesGroup):
 
 # /signup
 @router_signup.message(Command("signup"))
-async def signup_command_handler(tg_msg: Message, state: FSMContext) -> None:
-    # Переводим пользователя в состояние ожидания логина
+async def on_signup_command(telegram_msg: Message, state: FSMContext) -> None:
     await state.set_state(SignupStates.waiting_for_login)
-    await tg_msg.answer(
-        "🔑 Введите логин.\n"
-        "Длина логина должна быть в диапазоне от 1 до 30 символов.\n"
-    )
+    await telegram_msg.answer(textwrap.dedent("""
+        🔑 Введите юзернейм (он же логин)
+        
+        Длина юзернейма должна быть в диапазоне от 4 до 32 символов.
+    """))
 
 
 @router_signup.message(SignupStates.waiting_for_login, F.text)
-async def process_login(tg_msg: Message, state: FSMContext):
-    login: str = tg_msg.text
+async def process_username(telegram_msg: Message, state: FSMContext):
+    username: str = telegram_msg.text
 
     try:
-        validate_user_to_signup_username(login)
-    except:
-        await tg_msg.answer(
-            "❌ Некорректный формат.\n"
-            "Длина логина должна быть в диапазоне от 8 до 30 символов.\n"
-            "\n"
-            "🔑 Введите логин:\n"
-        )
+        validate_user_to_signup_username(username)
+    except Exception:
+        await telegram_msg.answer(textwrap.dedent("""
+            ❌ Некорректный формат
+            
+            Длина юзернейма должна быть в диапазоне от 4 до 32 символов.
+            
+            🔑 Введите юзернейм (он же логин)
+        """))
         return
 
-    # Сохраняем введенный логин во временное хранилище FSM (in-memory storage)
-    await state.update_data(login=login)
+    await state.update_data(username=username)
 
-    # Переводим в следующее состояние — ожидание пароля
     await state.set_state(SignupStates.waiting_for_pwd)
-    await tg_msg.answer(
-        "🔒 Введите пароль.\n"
-        "Длина пароля должна быть в диапазоне от 8 до 100 символов.\n"
-        "Пароль должен содержать цифры и не цифры.\n"
-    )
+    await telegram_msg.answer(textwrap.dedent("""
+        🔒 Введите пароль
+        
+        Длина пароля должна быть от 8 до 100 символов.
+        Пароль должен содержать цифры и не цифры.
+    """))
 
 
 @router_signup.message(SignupStates.waiting_for_pwd, F.text)
 async def process_pwd(
-        tg_msg: Message,
+        telegram_msg: Message,
         state: FSMContext,
         back_http_client: httpx.AsyncClient,
 ):
-    pwd: str = tg_msg.text
-    #await tg_msg.edit_text("●●●●●●●●●●●●")
+    pwd: str = telegram_msg.text
+    #await telegram_msg.edit_text(
+    #    "●●●●●●●●●●●●"
+    #)
 
     try:
         validate_user_to_signup_pwd(pwd)
     except:
-        await tg_msg.answer(
-            "❌ Некорректный формат.\n"
-            "Длина пароля должна быть в диапазоне от 8 до 100 символов.\n"
-            "Пароль должен содержать цифры и не цифры.\n"
-            "\n"
-            "🔒 Введите пароль:\n"
-        )
+        await telegram_msg.answer(textwrap.dedent("""
+            ❌ Некорректный формат
+            
+            Длина пароля должна быть в диапазоне от 8 до 100 символов.
+            Пароль должен содержать цифры и не цифры.
+            
+            🔒 Введите пароль
+        """))
         return
 
-    # Достаем ранее сохраненные данные (там лежит наш login)
     state_data = await state.get_data()
-    login: str = state_data.pop("login")
+    username: str = state_data.pop("username")
 
-    # Сразу очищаем состояние, чтобы пользователь мог снова пользоваться ботом
     await state.set_state(None)
 
-    # Отправляем сообщение-индикатор загрузки (пользователь поймет, что бот думает)
-    status_msg = await tg_msg.answer("🔄 Вхожу в аккаунт...")
+    status_msg = await telegram_msg.answer(
+        "⏳⏳⏳ Регистрируюсь..."
+    )
+
+    tg_bot_access_token_str, tg_bot_access_token = create_tg_bot_access_token(
+        id=uuid7(),
+        created_at=now(),
+        tg_user_id=get_telegram_user(telegram_msg).id,
+        tg_user_username=get_telegram_user(telegram_msg).username,
+    )
 
     try:
         response = await back_http_client.post(
-            f"{BACKEND_API_URL}/tg_user/login",
-            json=BackApiTgUserToSignup(
-                username=login,
+            f"{BACKEND_API_URL}/auth/tg-bot/signup",
+            headers={
+                "Authorization": f"Bearer {tg_bot_access_token_str}"
+            },
+            json=BackApiUserToSignup(
+                username=username,
                 pwd=pwd,
-                tg_user=get_telegram_user(tg_msg),
             ).model_dump(),
             timeout=10.0,
         )
 
-        if response.status_code == 200:
+        if response.is_success:
             data = BackApiTgBotUserLoggedIn.model_validate(response.json())
+            await status_msg.edit_text(textwrap.dedent(f"""
+                ✅ Вы успешно зарегистрировались!
+                
+                user_id: {data.user.id}
+                user_username: {data.user.username}
+                tg_user_id: {get_telegram_user(telegram_msg).id}
+                tg_username: {get_telegram_user(telegram_msg).username}
+            """))
+            return
 
-            await state.update_data(access_token=data.access_token)
-            await status_msg.edit_text(
-                f"✅ Вы успешно зарегистрировались!\n"
-                f"user_login: {data.user.username}"
-                f"user_id: {data.user.id}\n"
-                f"access_token: {data.access_token}\n"
-            )
-        else:
-            # Если бэкенд вернул 401 Unauthorized или 400
-            await status_msg.edit_text(
-                "❌ Неверный логин или пароль.\n"
-                "Войти: /login\n"
-                "Зарегистрироваться: /signup\n"
-            )
 
-    except Exception as e:
-        print(f"Ошибка бэкенда: {e}")
-        await status_msg.edit_text("⚠️ Ошибка сервера. Не удалось выполнить вход.")
+        if response_match_error_case(response, username_exists_error_case):
+            await status_msg.edit_text(textwrap.dedent("""
+                ❌ Юзернейм уже занят другим пользователем
+                
+                Войти: /login
+                Зарегистрироваться: /signup
+            """))
+
+
+    except httpx.RequestError as ex:
+        await on_network_error(status_msg, ex)
+    except Exception as ex:
+        await on_server_error(status_msg, ex)

@@ -8,8 +8,8 @@ router_hi = Router()
 
 # /hi
 @router_hi.message(Command("hi"))
-async def on_hi_command(tg_msg: Message) -> None:
-    tg_user: User = tg_msg.from_user
-    await tg_msg.answer(
-        f"Hello {tg_user.first_name}! I am a chat python bot."
+async def on_hi_command(telegram_msg: Message) -> None:
+    tg_user: User = telegram_msg.from_user
+    await telegram_msg.answer(
+        f"Hello {tg_user.first_name}! I am a chat python bot"
     )

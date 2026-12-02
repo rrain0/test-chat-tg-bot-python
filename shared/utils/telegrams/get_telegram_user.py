@@ -1,6 +1,5 @@
-from aiogram.types import Message, User
+from aiogram.types import Message
 
-from shared.backend.modules.tg_user.api_model.tg_user import BackApiTgUser
 from shared.utils.telegrams.telegram_user_wrapper import TelegramUserWrapper
 
 

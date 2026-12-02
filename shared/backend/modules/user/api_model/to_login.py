@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
 
-class BackApiTgBotUserToLogin(BaseModel):
+class BackApiUserToLogin(BaseModel):
     login: str
     pwd: str

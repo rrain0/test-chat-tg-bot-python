@@ -1,3 +1,4 @@
+import textwrap
 from uuid import uuid7
 
 import httpx
@@ -12,7 +13,7 @@ from shared.backend.modules.session_service_tg_bot.jwt_access.create import crea
 from shared.utils.api_errors.on_invalid_user_credentials_error_case import on_invalid_user_credentials_error_case
 from shared.utils.api_errors.on_network_error import on_network_error
 from shared.utils.api_errors.on_server_error import on_server_error
-from shared.backend.modules.auth_user_tg_bot.api_model.to_login import BackApiTgBotUserToLogin
+from shared.backend.modules.user.api_model.to_login import BackApiUserToLogin
 from shared.backend.modules.auth_user_tg_bot.api_model.logged_in import BackApiTgBotUserLoggedIn
 from core.config.env import BACKEND_API_URL
 from shared.utils.datetimes.now import now
@@ -34,7 +35,9 @@ class LoginStates(StatesGroup):
 async def on_login_command(telegram_msg: Message, state: FSMContext) -> None:
     # Transition the user to the login-awaiting state
     await state.set_state(LoginStates.waiting_for_login)
-    await telegram_msg.answer("🔑 Введите логин:")
+    await telegram_msg.answer(
+        "🔑 Введите логин"
+    )
 
 
 @router_login.message(LoginStates.waiting_for_login, F.text)
@@ -44,7 +47,9 @@ async def process_login(telegram_msg: Message, state: FSMContext):
 
     # Transition to the next state - waiting for a password
     await state.set_state(LoginStates.waiting_for_pwd)
-    await telegram_msg.answer("🔒 Введите пароль:")
+    await telegram_msg.answer(
+        "🔒 Введите пароль"
+    )
 
 
 @router_login.message(LoginStates.waiting_for_pwd, F.text)
@@ -64,7 +69,9 @@ async def process_pwd(
     await state.set_state(None)
 
     # Send status message to show user the bot is processing data
-    status_msg = await telegram_msg.answer("⏳⏳⏳ Вхожу в аккаунт...")
+    status_msg = await telegram_msg.answer(
+        "⏳⏳⏳ Вхожу в аккаунт..."
+    )
 
     tg_bot_access_token_str, tg_bot_access_token = create_tg_bot_access_token(
         id=uuid7(),
@@ -79,7 +86,7 @@ async def process_pwd(
             headers={
                 "Authorization": f"Bearer {tg_bot_access_token_str}"
             },
-            json=BackApiTgBotUserToLogin(
+            json=BackApiUserToLogin(
                 login=login,
                 pwd=pwd,
             ).model_dump(mode="json"),
@@ -89,13 +96,14 @@ async def process_pwd(
 
         if response.is_success:
             data = BackApiTgBotUserLoggedIn.model_validate(response.json())
-            await status_msg.edit_text(
-                f"✅ Вы успешно авторизовались!\n"
-                f"user_id: {data.user.id}\n"
-                f"user_username: {data.user.username}\n"
-                f"tg_user_id: {get_telegram_user(telegram_msg).id}\n"
-                f"tg_user_username: {get_telegram_user(telegram_msg).username}\n"
-            )
+            await status_msg.edit_text(textwrap.dedent(f"""
+                ✅ Вы успешно залогинились!
+                
+                user_id: {data.user.id}
+                user_username: {data.user.username}
+                tg_user_id: {get_telegram_user(telegram_msg).id}
+                tg_user_username: {get_telegram_user(telegram_msg).username}
+            """))
             return
 
 

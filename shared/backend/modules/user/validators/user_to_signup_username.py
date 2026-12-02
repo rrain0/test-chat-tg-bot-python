@@ -2,7 +2,7 @@ import re
 
 
 def validate_user_to_signup_username(username: str):
-    # Проверяем длину юзернейма (от 3 до 32 символов)
+    # Check username len (from 4 to 32 characters)
     if not (4 <= len(username) <= 32):
         raise ValueError("Username length must be in range 4..32")
 

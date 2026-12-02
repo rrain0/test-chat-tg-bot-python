@@ -26,7 +26,9 @@ async def on_logout_command(
         state: FSMContext,
         back_http_client: httpx.AsyncClient,
 ):
-    status_msg = await telegram_msg.answer("⏳⏳⏳ Разлогиниваюсь...")
+    status_msg = await telegram_msg.answer(
+        "⏳⏳⏳ Разлогиниваюсь..."
+    )
 
     tg_bot_access_token_str, tg_bot_access_token = create_tg_bot_access_token(
         id=uuid7(),
@@ -47,7 +49,7 @@ async def on_logout_command(
 
         if response.is_success:
             await status_msg.edit_text(
-                f"✅ Вы успешно разлогинились!\n"
+                "✅ Вы успешно разлогинились!"
             )
             return
 

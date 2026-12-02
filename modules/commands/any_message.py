@@ -26,7 +26,9 @@ async def on_any_message(
         back_http_client: httpx.AsyncClient,
         state: FSMContext,
 ):
-    status_msg = await telegram_msg.answer("⏳⏳⏳ Отправляю сообщение...")
+    status_msg = await telegram_msg.answer(
+        "⏳⏳⏳ Отправляю сообщение..."
+    )
 
     tg_bot_access_token_str, tg_bot_access_token = create_tg_bot_access_token(
         id=uuid7(),
@@ -49,7 +51,9 @@ async def on_any_message(
         )
 
         if response.is_success:
-            await status_msg.edit_text("✅ Сообщение успешно отправлено")
+            await status_msg.edit_text(
+                "✅ Сообщение успешно отправлено"
+            )
             return
 
 
