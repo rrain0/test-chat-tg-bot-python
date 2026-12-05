@@ -9,7 +9,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from aiogram import Router
 
-from shared.backend.modules.session_service_tg_bot.jwt_access.create import create_tg_bot_access_token
+from shared.backend.modules.auth_service_tg_bot.jwt_access.create import create_tg_bot_access_jwt_bundle
 from shared.utils.api_errors.on_invalid_user_credentials_error_case import on_invalid_user_credentials_error_case
 from shared.utils.api_errors.on_network_error import on_network_error
 from shared.utils.api_errors.on_server_error import on_server_error
@@ -73,7 +73,7 @@ async def process_pwd(
         "⏳⏳⏳ Вхожу в аккаунт..."
     )
 
-    tg_bot_access_token_str, tg_bot_access_token = create_tg_bot_access_token(
+    tg_bot_access_jwtb = create_tg_bot_access_jwt_bundle(
         id=uuid7(),
         created_at=now(),
         tg_user_id=get_telegram_user(telegram_msg).id,
@@ -84,7 +84,7 @@ async def process_pwd(
         response = await back_http_client.post(
             f"{BACKEND_API_URL}/auth/tg-bot/login",
             headers={
-                "Authorization": f"Bearer {tg_bot_access_token_str}"
+                "Authorization": f"Bearer {tg_bot_access_jwtb.raw}"
             },
             json=BackApiUserToLogin(
                 login=login,
