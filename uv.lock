@@ -518,7 +518,7 @@ crypto = [
 ]
 
 [[package]]
-name = "test-chat-tg-bot-python"
+name = "test-chat-tg-bot-aiogram-python"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

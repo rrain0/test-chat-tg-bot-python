@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/test-chat-tg-bot-python.iml" filepath="$PROJECT_DIR$/.idea/test-chat-tg-bot-python.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/test-chat-tg-bot-aiogram-python.iml" filepath="$PROJECT_DIR$/.idea/test-chat-tg-bot-aiogram-python.iml" />
     </modules>
   </component>
 </project>

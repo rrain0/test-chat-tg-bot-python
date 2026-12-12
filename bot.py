@@ -24,7 +24,7 @@ logging.basicConfig(level=logging.INFO, stream=sys.stdout)
 
 # 1. Функция, которая управляет жизненным циклом (Lifespan)
 async def on_startup(dispatcher: Dispatcher):
-    logging.info("Инициализация httpx.AsyncClient...")
+    logging.info("Initializing httpx.AsyncClient...")
 
     # Создаем один клиент на всё время работы бота.
     # Настраиваем базовый URL и заголовки, чтобы не дублировать их в запросах.
@@ -40,7 +40,7 @@ async def on_startup(dispatcher: Dispatcher):
 
 
 async def on_shutdown(dispatcher: Dispatcher):
-    logging.info("Закрытие httpx.AsyncClient...")
+    logging.info("Closing httpx.AsyncClient...")
 
     # Достаем клиент и правильно его закрываем
     back_http_client: httpx.AsyncClient = dispatcher["back_http_client"]
@@ -91,5 +91,4 @@ async def main():
     await dp.start_polling(bot)
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
